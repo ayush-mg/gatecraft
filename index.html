@@ -3,114 +3,94 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GateCraft — Digital Logic Simulator</title>
+<title>GateCraft — Cyanotype Logic Simulator</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="noise" aria-hidden="true"></div>
-<div class="gridoverlay" aria-hidden="true">
-<span></span><span></span><span></span><span></span><span></span><span></span>
+<canvas id="particlecanvas" aria-hidden="true"></canvas>
+<div class="traillayer" id="traillayer" aria-hidden="true"></div>
+<header class="parallaxhero" id="parallaxhero">
+<div class="heroinner">
+<div class="herotitle">
+<span class="kicker">BLUEPRINT NO. 05 // DOUBLE-BUFFERED TICK ENGINE</span>
+<h1>GATECRAFT <em>SIMULATOR</em></h1>
 </div>
-<div class="flashlightmask" aria-hidden="true"></div>
-<div class="fxlayer" id="fxlayer" aria-hidden="true"></div>
-<div class="magcursor" id="magcursor" aria-hidden="true"></div>
-<div class="followtext" id="followtext" aria-hidden="true">GATECRAFT // READY</div>
-<div class="tickerwrap" aria-hidden="true">
-<div class="tickertrack" id="tickertrack">
-<span>GATECRAFT // DOUBLE-BUFFERED TICK ENGINE · SR-LATCH FEEDBACK SAFE · LIVE SQUARE-WAVE SCOPE · TRUTH TABLE GENERATOR · JSON SERIALIZATION ·&nbsp;</span>
-<span>GATECRAFT // DOUBLE-BUFFERED TICK ENGINE · SR-LATCH FEEDBACK SAFE · LIVE SQUARE-WAVE SCOPE · TRUTH TABLE GENERATOR · JSON SERIALIZATION ·&nbsp;</span>
-</div>
-</div>
-<header class="floatingdock">
-<nav class="liquidglass" aria-label="Simulation Controls">
-<div class="dockbrand">
+<div class="simbar" role="toolbar" aria-label="Simulation Controls">
 <span class="tickdot" id="tickdot"></span>
-<span class="brandname">GateCraft</span>
 <span class="tickbadge" id="tickcounter">TICK 0</span>
-</div>
-<div class="dockgroup">
-<button type="button" class="magbtn primary" id="btnplay" aria-pressed="true" title="Play or Pause (Space)">Pause</button>
-<button type="button" class="magbtn" id="btnstep" title="Single-Step (S)">Step</button>
+<button type="button" class="bpbtn primary" id="btnplay" aria-pressed="true" title="Play or Pause (Space)">Pause</button>
+<button type="button" class="bpbtn" id="btnstep" title="Single-Step (S)">Step</button>
 <label class="speedwrap" for="speedslider">
 <span id="speedval">8 Hz</span>
 <input type="range" id="speedslider" min="1" max="20" step="1" value="8" aria-label="Tick speed in Hz">
 </label>
-</div>
-<div class="dockgroup">
-<button type="button" class="magbtn" id="btnundo" title="Undo (Ctrl+Z)">Undo</button>
-<button type="button" class="magbtn" id="btnredo" title="Redo (Ctrl+Y)">Redo</button>
-<button type="button" class="magbtn" id="btn3d" aria-pressed="false" title="Toggle 3D Stage">3D Stage</button>
-<button type="button" class="magbtn accent" id="btndark" aria-pressed="false" title="Toggle Darkroom Flashlight">Darkroom</button>
-</div>
-</nav>
-</header>
-<main class="workbench" id="workbench">
-<section class="heroheader">
-<div class="herotitle">
-<span class="kicker">TASK 05 // DOUBLE-BUFFERED LOGIC ENGINE</span>
-<h1 class="splithero" id="herotitle">Circuits that <em>think</em> in ticks.</h1>
+<button type="button" class="bpbtn" id="btnundo" title="Undo (Ctrl+Z)">Undo</button>
+<button type="button" class="bpbtn" id="btnredo" title="Redo (Ctrl+Y)">Redo</button>
 </div>
 <div class="herostats">
 <span class="hchip" id="gatecount">GATES: 0</span>
 <span class="hchip" id="wirecount">WIRES: 0</span>
 <span class="hchip" id="highcount">HIGH: 0</span>
 </div>
-</section>
-<div class="bento">
-<aside class="panel palettepanel" aria-label="Components and Presets">
+</div>
+</header>
+<main class="workbench">
+<div class="layout">
+<aside class="panel palettepanel reveal" aria-label="Components and Presets">
 <section class="subpanel">
-<h2>01 // COMPONENTS</h2>
-<p class="hint">Click a component, then click the grid to place. Click output pin then input pin to wire.</p>
+<h2>01 // LOGIC SYMBOLS</h2>
+<p class="hint">Select a symbol, click the blueprint grid to place, then wire output pin to input pin.</p>
 <div class="compgrid" id="compgrid">
-<button type="button" class="compbtn" data-type="INPUT">INPUT (1)</button>
-<button type="button" class="compbtn" data-type="LED">LED (2)</button>
-<button type="button" class="compbtn" data-type="CLOCK">CLOCK (3)</button>
-<button type="button" class="compbtn" data-type="AND">AND (4)</button>
-<button type="button" class="compbtn" data-type="OR">OR (5)</button>
-<button type="button" class="compbtn" data-type="NOT">NOT (6)</button>
-<button type="button" class="compbtn" data-type="XOR">XOR (7)</button>
-<button type="button" class="compbtn" data-type="NAND">NAND (8)</button>
-<button type="button" class="compbtn" data-type="NOR">NOR (9)</button>
+<button type="button" class="compbtn" data-type="INPUT"><span class="symmini" data-sym="INPUT"></span>INPUT (1)</button>
+<button type="button" class="compbtn" data-type="LED"><span class="symmini" data-sym="LED"></span>LED (2)</button>
+<button type="button" class="compbtn" data-type="CLOCK"><span class="symmini" data-sym="CLOCK"></span>CLOCK (3)</button>
+<button type="button" class="compbtn" data-type="AND"><span class="symmini" data-sym="AND"></span>AND (4)</button>
+<button type="button" class="compbtn" data-type="OR"><span class="symmini" data-sym="OR"></span>OR (5)</button>
+<button type="button" class="compbtn" data-type="NOT"><span class="symmini" data-sym="NOT"></span>NOT (6)</button>
+<button type="button" class="compbtn" data-type="XOR"><span class="symmini" data-sym="XOR"></span>XOR (7)</button>
+<button type="button" class="compbtn" data-type="NAND"><span class="symmini" data-sym="NAND"></span>NAND (8)</button>
+<button type="button" class="compbtn" data-type="NOR"><span class="symmini" data-sym="NOR"></span>NOR (9)</button>
 </div>
 </section>
 <section class="subpanel">
 <h2>02 // PRESETS</h2>
 <div class="presetgrid">
-<button type="button" class="magbtn small" id="presetsr">SR-Latch</button>
-<button type="button" class="magbtn small" id="presetha">Half Adder</button>
-<button type="button" class="magbtn small" id="presetosc">Oscillator</button>
+<button type="button" class="bpbtn small" id="presetsr">SR-Latch</button>
+<button type="button" class="bpbtn small" id="presetha">Half Adder</button>
+<button type="button" class="bpbtn small" id="presetosc">Oscillator</button>
 </div>
 </section>
 <section class="subpanel">
 <h2>03 // CIRCUIT FILE &amp; TOOLS</h2>
 <div class="filegrid">
-<button type="button" class="magbtn small" id="btntruthtable">Truth Table (T)</button>
-<button type="button" class="magbtn small" id="btndup">Duplicate (D)</button>
-<button type="button" class="magbtn small" id="btndelete">Delete (Del)</button>
-<button type="button" class="magbtn small" id="btnclear">Clear Board</button>
-<button type="button" class="magbtn small" id="btnexport">Export JSON</button>
-<label class="magbtn small importlbl" for="fileimport">Import JSON<input type="file" id="fileimport" accept=".json,application/json" hidden></label>
+<button type="button" class="bpbtn small" id="btntruthtable">Truth Table (T)</button>
+<button type="button" class="bpbtn small" id="btndup">Duplicate (D)</button>
+<button type="button" class="bpbtn small" id="btndelete">Delete (Del)</button>
+<button type="button" class="bpbtn small" id="btnclear">Clear Board</button>
+<button type="button" class="bpbtn small" id="btnexport">Export JSON</button>
+<label class="bpbtn small importlbl" for="fileimport">Import JSON<input type="file" id="fileimport" accept=".json,application/json" hidden></label>
 </div>
 </section>
 <p class="statusline" id="statusline" role="status" aria-live="polite">SR-Latch preset loaded.</p>
 </aside>
-<section class="panel boardpanel" aria-label="Circuit Grid Workspace">
+<section class="panel boardpanel reveal" aria-label="Circuit Grid Workspace">
+<div class="unveilveil" id="unveilveil" aria-hidden="true"></div>
 <div class="boardstage" id="boardstage">
 <svg class="wiresvg" id="wiresvg" aria-label="Circuit wires"></svg>
 <div class="nodelayer" id="nodelayer"></div>
 </div>
 </section>
-<section class="panel scopepanel tiltbox" aria-label="Live Square-Wave Timing Diagram">
+<section class="panel scopepanel reveal" aria-label="Live Square-Wave Timing Diagram">
 <div class="panelhead">
 <h2>04 // LIVE SQUARE-WAVE TIMING DIAGRAM</h2>
 <span class="scopeinfo" id="scopeinfo">TRACKING I/O &amp; CLOCK SIGNALS</span>
 </div>
 <canvas id="timingcanvas" width="900" height="140" aria-label="Square wave timing diagram"></canvas>
 </section>
-<section class="panel truthpanel" id="truthpanel" hidden aria-label="Truth Table">
+<section class="panel truthpanel reveal" id="truthpanel" hidden aria-label="Truth Table">
 <div class="panelhead">
 <h2>05 // LIVE TRUTH TABLE</h2>
-<button type="button" class="magbtn small" id="btnclosetruth">Close</button>
+<button type="button" class="bpbtn small" id="btnclosetruth">Close</button>
 </div>
 <div class="truthwrap" id="truthwrap"></div>
 </section>

@@ -2,11 +2,11 @@
 document.addEventListener("DOMContentLoaded",()=>{
 const storagekey="gatecraftcircuit";
 const gridstep=24;
-const workbench=document.getElementById("workbench");
-const fxlayer=document.getElementById("fxlayer");
-const magcursor=document.getElementById("magcursor");
-const followtext=document.getElementById("followtext");
-const herotitle=document.getElementById("herotitle");
+const pcanvas=document.getElementById("particlecanvas");
+const pctx=pcanvas.getContext("2d");
+const traillayer=document.getElementById("traillayer");
+const parallaxhero=document.getElementById("parallaxhero");
+const unveilveil=document.getElementById("unveilveil");
 const tickdot=document.getElementById("tickdot");
 const tickcounter=document.getElementById("tickcounter");
 const btnplay=document.getElementById("btnplay");
@@ -15,8 +15,6 @@ const speedslider=document.getElementById("speedslider");
 const speedval=document.getElementById("speedval");
 const btnundo=document.getElementById("btnundo");
 const btnredo=document.getElementById("btnredo");
-const btn3d=document.getElementById("btn3d");
-const btndark=document.getElementById("btndark");
 const gatecount=document.getElementById("gatecount");
 const wirecount=document.getElementById("wirecount");
 const highcount=document.getElementById("highcount");
@@ -54,7 +52,96 @@ let ticktimer=null;
 let undostack=[];
 let redostack=[];
 let wavehistory=[];
+let lastghost=0;
 const dommap=new Map();
+const particles=[];
+const pointer={x:-999,y:-999};
+function gatesymbolsvg(type){
+if(type==="AND")return '<svg viewBox="0 0 60 32"><path d="M10 4 H30 A12 12 0 0 1 30 28 H10 Z"/><line x1="2" y1="10" x2="10" y2="10"/><line x1="2" y1="22" x2="10" y2="22"/><line x1="42" y1="16" x2="58" y2="16"/></svg>';
+if(type==="NAND")return '<svg viewBox="0 0 60 32"><path d="M10 4 H28 A12 12 0 0 1 28 28 H10 Z"/><circle cx="44" cy="16" r="3.5"/><line x1="2" y1="10" x2="10" y2="10"/><line x1="2" y1="22" x2="10" y2="22"/><line x1="47.5" y1="16" x2="58" y2="16"/></svg>';
+if(type==="OR")return '<svg viewBox="0 0 60 32"><path d="M10 4 Q18 16 10 28 Q32 28 44 16 Q32 4 10 4 Z"/><line x1="2" y1="10" x2="13" y2="10"/><line x1="2" y1="22" x2="13" y2="22"/><line x1="44" y1="16" x2="58" y2="16"/></svg>';
+if(type==="NOR")return '<svg viewBox="0 0 60 32"><path d="M10 4 Q18 16 10 28 Q30 28 41 16 Q30 4 10 4 Z"/><circle cx="45" cy="16" r="3.5"/><line x1="2" y1="10" x2="13" y2="10"/><line x1="2" y1="22" x2="13" y2="22"/><line x1="48.5" y1="16" x2="58" y2="16"/></svg>';
+if(type==="XOR")return '<svg viewBox="0 0 60 32"><path d="M6 4 Q14 16 6 28" fill="none"/><path d="M12 4 Q20 16 12 28 Q34 28 46 16 Q34 4 12 4 Z"/><line x1="2" y1="10" x2="8" y2="10"/><line x1="2" y1="22" x2="8" y2="22"/><line x1="46" y1="16" x2="58" y2="16"/></svg>';
+if(type==="NOT")return '<svg viewBox="0 0 60 32"><polygon points="12,4 40,16 12,28"/><circle cx="44" cy="16" r="3.5"/><line x1="2" y1="16" x2="12" y2="16"/><line x1="47.5" y1="16" x2="58" y2="16"/></svg>';
+if(type==="CLOCK")return '<svg viewBox="0 0 60 32"><polyline points="6,22 14,22 14,10 26,10 26,22 38,22 38,10 50,10 50,22 56,22" fill="none"/></svg>';
+if(type==="INPUT")return '<svg viewBox="0 0 60 32"><rect x="10" y="7" width="32" height="18" rx="9"/><circle cx="20" cy="16" r="5"/><line x1="42" y1="16" x2="56" y2="16"/></svg>';
+return '<svg viewBox="0 0 60 32"><line x1="4" y1="16" x2="18" y2="16"/><circle cx="32" cy="16" r="10"/><line x1="46" y1="10" x2="52" y2="6"/><line x1="46" y1="22" x2="52" y2="26"/></svg>';
+}
+document.querySelectorAll(".symmini").forEach((el)=>{
+el.innerHTML=gatesymbolsvg(el.dataset.sym);
+});
+function initparticles(){
+pcanvas.width=window.innerWidth;
+pcanvas.height=window.innerHeight;
+particles.length=0;
+for(let i=0;i<115;i++){
+particles.push({
+x:Math.random()*pcanvas.width,
+y:Math.random()*pcanvas.height,
+vx:(Math.random()-0.5)*16,
+vy:(Math.random()-0.5)*16,
+r:1+Math.random()*1.6,
+a:0.18+Math.random()*0.42
+});
+}
+}
+function stepparticles(){
+pctx.clearRect(0,0,pcanvas.width,pcanvas.height);
+for(let i=0;i<particles.length;i++){
+const p=particles[i];
+const dx=p.x-pointer.x;
+const dy=p.y-pointer.y;
+const d=Math.hypot(dx,dy);
+if(d>0&&d<130){
+const f=(130-d)/130;
+p.vx+=(dx/d)*f*1.4;
+p.vy+=(dy/d)*f*1.4;
+}
+p.vx*=0.97;
+p.vy*=0.97;
+p.x+=p.vx+0.08;
+p.y+=p.vy+0.04;
+if(p.x<0)p.x=pcanvas.width;
+if(p.x>pcanvas.width)p.x=0;
+if(p.y<0)p.y=pcanvas.height;
+if(p.y>pcanvas.height)p.y=0;
+pctx.fillStyle="rgba(56,189,248,"+p.a.toFixed(2)+")";
+pctx.fillRect(p.x,p.y,p.r,p.r);
+}
+requestAnimationFrame(stepparticles);
+}
+function triggerunveil(){
+unveilveil.classList.remove("active");
+void unveilveil.offsetWidth;
+unveilveil.classList.add("active");
+}
+function spawnghost(rect){
+const now=performance.now();
+if(now-lastghost<45)return;
+lastghost=now;
+const g=document.createElement("span");
+g.className="ghostnode";
+g.style.left=rect.left+"px";
+g.style.top=rect.top+"px";
+traillayer.appendChild(g);
+setTimeout(()=>g.remove(),460);
+}
+function initscrollreveal(){
+const items=document.querySelectorAll(".reveal");
+if(!("IntersectionObserver" in window)){
+items.forEach((el)=>el.classList.add("visible"));
+return;
+}
+const obs=new IntersectionObserver((entries)=>{
+entries.forEach((en)=>{
+if(en.isIntersecting){
+en.target.classList.add("visible");
+obs.unobserve(en.target);
+}
+});
+},{threshold:0.05});
+items.forEach((el)=>obs.observe(el));
+}
 function snap(v){
 return Math.round(v/gridstep)*gridstep;
 }
@@ -68,62 +155,6 @@ return type!=="LED";
 }
 function setstatus(msg){
 statusline.textContent=msg;
-}
-function spawnripple(x,y){
-const el=document.createElement("span");
-el.className="pondripple";
-el.style.left=x+"px";
-el.style.top=y+"px";
-fxlayer.appendChild(el);
-setTimeout(()=>el.remove(),660);
-}
-function spawnshards(rect){
-const colors=["#d94826","#181614","#2c4a6b","#cfc7b6"];
-for(let i=0;i<8;i++){
-const s=document.createElement("span");
-s.className="shard";
-s.style.left=(rect.left+rect.width*0.5)+"px";
-s.style.top=(rect.top+rect.height*0.5)+"px";
-s.style.backgroundColor=colors[i%colors.length];
-s.style.setProperty("--sx",(Math.random()*110-55).toFixed(0)+"px");
-s.style.setProperty("--sy",(60+Math.random()*120).toFixed(0)+"px");
-s.style.setProperty("--sr",(Math.random()*240-120).toFixed(0)+"deg");
-fxlayer.appendChild(s);
-setTimeout(()=>s.remove(),660);
-}
-}
-function scrambletext(el,finaltext){
-const chars="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/#";
-let frame=0;
-const total=10;
-clearInterval(el.timerid);
-el.timerid=setInterval(()=>{
-frame++;
-let out="";
-for(let i=0;i<finaltext.length;i++){
-if(finaltext[i]===" "||frame/total>i/finaltext.length){
-out+=finaltext[i];
-}else{
-out+=chars[Math.floor(Math.random()*chars.length)];
-}
-}
-el.textContent=out;
-if(frame>=total){
-clearInterval(el.timerid);
-el.textContent=finaltext;
-}
-},28);
-}
-function runsplitreveal(){
-const words=herotitle.textContent.split(" ");
-herotitle.textContent="";
-words.forEach((w,idx)=>{
-const span=document.createElement(w==="think"?"em":"span");
-span.className="splitword";
-span.style.animationDelay=(idx*65)+"ms";
-span.textContent=w;
-herotitle.appendChild(span);
-});
 }
 function pushhistory(){
 undostack.push(JSON.stringify({gates,wires,nextgateid,nextwireid}));
@@ -256,13 +287,12 @@ tctx.clearRect(0,0,w,h);
 if(!wavehistory.length||!wavehistory[0].length)return;
 const channels=wavehistory[0].length;
 const rowh=h/channels;
-const stepx=w/47;
-const colors=["#d94826","#1b6e52","#2c4a6b","#b45309","#181614"];
+const colors=["#ff5b37","#38bdf8","#34d399","#fbbf24","#e4f2ff"];
 for(let c=0;c<channels;c++){
 const top=c*rowh;
 const base=top+rowh-8;
 const hi=top+10;
-tctx.fillStyle="#6d665c";
+tctx.fillStyle="#7ea8cc";
 tctx.font='700 10px "Cascadia Code",monospace';
 tctx.fillText(wavehistory[wavehistory.length-1][c].label,8,top+14);
 tctx.beginPath();
@@ -289,8 +319,8 @@ function getpinpos(gateid,kind,portidx){
 const g=gates.find((x)=>x.id===gateid);
 if(!g)return{x:0,y:0};
 const el=dommap.get(gateid);
-const gw=el?el.offsetWidth:112;
-const gh=el?el.offsetHeight:58;
+const gw=el?el.offsetWidth:118;
+const gh=el?el.offsetHeight:64;
 if(kind==="out"){
 return{x:g.x+gw,y:g.y+gh*0.5};
 }
@@ -384,15 +414,11 @@ el.className="gate";
 el.style.left=g.x+"px";
 el.style.top=g.y+"px";
 el.dataset.id=String(g.id);
+if(g.type==="INPUT"){
 const head=document.createElement("span");
 head.className="gatehead";
 head.textContent=g.label;
 el.appendChild(head);
-const sub=document.createElement("span");
-sub.className="gatesub";
-sub.textContent=g.type+" #"+g.id;
-el.appendChild(sub);
-if(g.type==="INPUT"){
 const tb=document.createElement("button");
 tb.type="button";
 tb.className="togglebtn";
@@ -402,17 +428,27 @@ tb.addEventListener("click",(e)=>{
 e.stopPropagation();
 pushhistory();
 g.output=g.output?0:1;
-const r=tb.getBoundingClientRect();
-spawnripple(r.left+r.width*0.5,r.top+r.height*0.5);
 updatestates();
 savecircuit();
 });
 el.appendChild(tb);
-}
-if(g.type==="LED"){
+}else if(g.type==="LED"){
+const head=document.createElement("span");
+head.className="gatehead";
+head.textContent=g.label;
+el.appendChild(head);
 const bulb=document.createElement("div");
 bulb.className="ledbulb";
 el.appendChild(bulb);
+}else{
+const sym=document.createElement("div");
+sym.className="gatesym";
+sym.innerHTML=gatesymbolsvg(g.type);
+el.appendChild(sym);
+const head=document.createElement("span");
+head.className="gatehead";
+head.textContent=g.label;
+el.appendChild(head);
 }
 const inc=inputcountfor(g.type);
 for(let p=0;p<inc;p++){
@@ -422,15 +458,11 @@ pin.style.top=(inc===1?"50%":(p===0?"30%":"70%"));
 pin.style.marginTop="-7px";
 pin.dataset.port=String(p);
 pin.addEventListener("pointerdown",(e)=>e.stopPropagation());
-pin.addEventListener("mouseenter",()=>{
-followtext.textContent="IN #"+p+" ("+(g.inputs[p]||0)+")";
-});
 pin.addEventListener("click",(e)=>{
 e.stopPropagation();
 if(!wiringfrom)return;
 if(wiringfrom.gateid===g.id){
 wiringfrom=null;
-followtext.textContent="GATECRAFT // READY";
 updatestates();
 return;
 }
@@ -438,7 +470,6 @@ pushhistory();
 wires=wires.filter((w)=>!(w.togate===g.id&&w.toport===p));
 wires.push({id:nextwireid++,fromgate:wiringfrom.gateid,togate:g.id,toport:p,value:0});
 wiringfrom=null;
-followtext.textContent="WIRE CONNECTED";
 renderwires();
 updatestates();
 savecircuit();
@@ -450,17 +481,12 @@ if(hasoutput(g.type)){
 const outpin=document.createElement("span");
 outpin.className="pin outpin";
 outpin.addEventListener("pointerdown",(e)=>e.stopPropagation());
-outpin.addEventListener("mouseenter",()=>{
-followtext.textContent="OUT ("+(g.output||0)+")";
-});
 outpin.addEventListener("click",(e)=>{
 e.stopPropagation();
 if(wiringfrom&&wiringfrom.gateid===g.id){
 wiringfrom=null;
-followtext.textContent="GATECRAFT // READY";
 }else{
 wiringfrom={gateid:g.id};
-followtext.textContent="WIRING FROM "+g.label+" -> CLICK INPUT";
 setstatus("Wiring from "+g.label+". Click an input pin.");
 }
 updatestates();
@@ -497,8 +523,8 @@ pushhistory();
 const g={
 id:nextgateid++,
 type,
-x:Math.max(12,Math.min(830,snap(x))),
-y:Math.max(12,Math.min(460,snap(y))),
+x:Math.max(12,Math.min(820,snap(x))),
+y:Math.max(12,Math.min(456,snap(y))),
 inputs:new Array(inputcountfor(type)).fill(0),
 output:0,
 label:label||type
@@ -508,8 +534,6 @@ const el=creategateel(g);
 nodelayer.appendChild(el);
 dommap.set(g.id,el);
 selectedgateid=g.id;
-const r=el.getBoundingClientRect();
-spawnripple(r.left+r.width*0.5,r.top+r.height*0.5);
 updatestates();
 savecircuit();
 return g;
@@ -518,7 +542,6 @@ function deletegate(gateid){
 if(gateid===null||gateid===undefined)return;
 const el=dommap.get(gateid);
 if(el){
-spawnshards(el.getBoundingClientRect());
 el.remove();
 dommap.delete(gateid);
 }
@@ -534,6 +557,7 @@ setstatus("Deleted gate and all attached wires.");
 }
 function loadpreset(name){
 pushhistory();
+triggerunveil();
 if(name==="sr"){
 applycircuitdata({
 gates:[
@@ -553,7 +577,6 @@ wires:[
 {id:6,fromgate:4,togate:6,toport:0,value:0}
 ]
 });
-scrambletext(herotitle,"SR-Latch feedback active.");
 setstatus("SR-Latch preset loaded.");
 }else if(name==="ha"){
 applycircuitdata({
@@ -574,7 +597,6 @@ wires:[
 {id:6,fromgate:4,togate:6,toport:0,value:0}
 ]
 });
-scrambletext(herotitle,"Half Adder combinational logic.");
 setstatus("Half Adder preset loaded.");
 }else{
 applycircuitdata({
@@ -593,7 +615,6 @@ wires:[
 {id:5,fromgate:3,togate:5,toport:0,value:0}
 ]
 });
-scrambletext(herotitle,"Clocked Oscillator pulsing.");
 setstatus("Clocked Oscillator preset loaded.");
 }
 savecircuit();
@@ -660,6 +681,8 @@ html+='</tr>';
 html+='</tbody></table>';
 truthwrap.innerHTML=html;
 truthpanel.hidden=false;
+truthpanel.classList.add("visible");
+truthpanel.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 function escapehtml(str){
 return str.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
@@ -687,22 +710,22 @@ updatehistorybtns();
 savecircuit();
 setstatus("Redid action.");
 }
-function initmagnetic(){
 window.addEventListener("pointermove",(e)=>{
-document.documentElement.style.setProperty("--fx",e.clientX+"px");
-document.documentElement.style.setProperty("--fy",e.clientY+"px");
-magcursor.style.transform="translate3d("+(e.clientX-11)+"px,"+(e.clientY-11)+"px,0)";
-followtext.style.transform="translate3d("+(e.clientX+16)+"px,"+(e.clientY+18)+"px,0)";
+pointer.x=e.clientX;
+pointer.y=e.clientY;
+const px=(e.clientX/window.innerWidth-0.5)*8;
+parallaxhero.style.transform="translate3d("+(-px).toFixed(1)+"px,0,0)";
 if(dragstate){
 dragstate.moved=true;
 const dx=e.clientX-dragstate.sx;
 const dy=e.clientY-dragstate.sy;
-dragstate.gate.x=Math.max(12,Math.min(830,snap(dragstate.gx+dx)));
-dragstate.gate.y=Math.max(12,Math.min(460,snap(dragstate.gy+dy)));
+dragstate.gate.x=Math.max(12,Math.min(820,snap(dragstate.gx+dx)));
+dragstate.gate.y=Math.max(12,Math.min(456,snap(dragstate.gy+dy)));
 const el=dommap.get(dragstate.gate.id);
 if(el){
 el.style.left=dragstate.gate.x+"px";
 el.style.top=dragstate.gate.y+"px";
+spawnghost(el.getBoundingClientRect());
 }
 renderwires();
 updatestates();
@@ -716,53 +739,29 @@ savecircuit();
 dragstate=null;
 }
 });
-document.querySelectorAll(".magbtn,.compbtn").forEach((btn)=>{
-btn.addEventListener("mouseenter",()=>magcursor.classList.add("snap"));
-btn.addEventListener("mousemove",(e)=>{
-const r=btn.getBoundingClientRect();
-const dx=(e.clientX-(r.left+r.width*0.5))*0.2;
-const dy=(e.clientY-(r.top+r.height*0.5))*0.2;
-btn.style.transform="translate("+dx.toFixed(1)+"px,"+dy.toFixed(1)+"px)";
+window.addEventListener("resize",()=>{
+pcanvas.width=window.innerWidth;
+pcanvas.height=window.innerHeight;
 });
-btn.addEventListener("mouseleave",()=>{
-magcursor.classList.remove("snap");
-btn.style.transform="none";
-});
-});
-document.querySelectorAll(".tiltbox").forEach((box)=>{
-box.addEventListener("mousemove",(e)=>{
-const r=box.getBoundingClientRect();
-const px=(e.clientX-r.left)/r.width-0.5;
-const py=(e.clientY-r.top)/r.height-0.5;
-box.style.transform="perspective(900px) rotateX("+(-py*4).toFixed(2)+"deg) rotateY("+(px*4).toFixed(2)+"deg)";
-});
-box.addEventListener("mouseleave",()=>{
-box.style.transform="none";
-});
-});
-}
 compbtns.forEach((btn)=>{
 btn.addEventListener("click",()=>{
 const t=btn.dataset.type;
 placertype=placertype===t?null:t;
 compbtns.forEach((b)=>b.classList.toggle("active",b.dataset.type===placertype));
-followtext.textContent=placertype?"PLACE: "+placertype:"GATECRAFT // READY";
-setstatus(placertype?"Click anywhere on the grid to place "+placertype+".":"Placement cancelled.");
+setstatus(placertype?"Click anywhere on the blueprint grid to place "+placertype+".":"Placement cancelled.");
 });
 });
 boardstage.addEventListener("click",(e)=>{
 if(placertype){
 const r=boardstage.getBoundingClientRect();
-const g=addgate(placertype,e.clientX-r.left-56,e.clientY-r.top-28);
+const g=addgate(placertype,e.clientX-r.left-59,e.clientY-r.top-32);
 placertype=null;
 compbtns.forEach((b)=>b.classList.remove("active"));
-followtext.textContent="GATECRAFT // READY";
 setstatus("Placed "+g.type+" #"+g.id+".");
 return;
 }
 selectedgateid=null;
 wiringfrom=null;
-followtext.textContent="GATECRAFT // READY";
 updatestates();
 });
 btnplay.addEventListener("click",()=>{
@@ -787,15 +786,6 @@ if(running)startloop();
 });
 btnundo.addEventListener("click",undo);
 btnredo.addEventListener("click",redo);
-btn3d.addEventListener("click",()=>{
-const on=workbench.classList.toggle("stage3d");
-btn3d.setAttribute("aria-pressed",String(on));
-});
-btndark.addEventListener("click",()=>{
-const on=document.body.classList.toggle("darkroom");
-btndark.setAttribute("aria-pressed",String(on));
-btndark.textContent=on?"Light":"Darkroom";
-});
 presetsr.addEventListener("click",()=>loadpreset("sr"));
 presetha.addEventListener("click",()=>loadpreset("ha"));
 presetosc.addEventListener("click",()=>loadpreset("osc"));
@@ -813,6 +803,7 @@ setstatus("Duplicated "+src.label+".");
 btndelete.addEventListener("click",()=>deletegate(selectedgateid));
 btnclear.addEventListener("click",()=>{
 pushhistory();
+triggerunveil();
 applycircuitdata({gates:[],wires:[],nextgateid:1,nextwireid:1});
 savecircuit();
 setstatus("Cleared board.");
@@ -840,6 +831,7 @@ setstatus("Invalid circuit JSON schema.");
 return;
 }
 pushhistory();
+triggerunveil();
 applycircuitdata(data);
 savecircuit();
 setstatus("Imported circuit ("+gates.length+" gates, "+wires.length+" wires).");
@@ -883,10 +875,13 @@ const idx=Number(e.key)-1;
 if(compbtns[idx])compbtns[idx].click();
 }
 });
-initmagnetic();
-runsplitreveal();
+initparticles();
+stepparticles();
+initscrollreveal();
 if(!loadcircuitfromstorage()){
 loadpreset("sr");
+}else{
+triggerunveil();
 }
 updatehistorybtns();
 startloop();
