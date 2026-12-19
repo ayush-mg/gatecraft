@@ -2,8 +2,6 @@
 document.addEventListener("DOMContentLoaded",()=>{
 const storagekey="gatecraftcircuit";
 const gridstep=24;
-const pcanvas=document.getElementById("particlecanvas");
-const pctx=pcanvas.getContext("2d");
 const traillayer=document.getElementById("traillayer");
 const parallaxhero=document.getElementById("parallaxhero");
 const unveilveil=document.getElementById("unveilveil");
@@ -54,8 +52,6 @@ let redostack=[];
 let wavehistory=[];
 let lastghost=0;
 const dommap=new Map();
-const particles=[];
-const pointer={x:-999,y:-999};
 function gatesymbolsvg(type){
 if(type==="AND")return '<svg viewBox="0 0 60 32"><path d="M10 4 H30 A12 12 0 0 1 30 28 H10 Z"/><line x1="2" y1="10" x2="10" y2="10"/><line x1="2" y1="22" x2="10" y2="22"/><line x1="42" y1="16" x2="58" y2="16"/></svg>';
 if(type==="NAND")return '<svg viewBox="0 0 60 32"><path d="M10 4 H28 A12 12 0 0 1 28 28 H10 Z"/><circle cx="44" cy="16" r="3.5"/><line x1="2" y1="10" x2="10" y2="10"/><line x1="2" y1="22" x2="10" y2="22"/><line x1="47.5" y1="16" x2="58" y2="16"/></svg>';
@@ -70,46 +66,6 @@ return '<svg viewBox="0 0 60 32"><line x1="4" y1="16" x2="18" y2="16"/><circle c
 document.querySelectorAll(".symmini").forEach((el)=>{
 el.innerHTML=gatesymbolsvg(el.dataset.sym);
 });
-function initparticles(){
-pcanvas.width=window.innerWidth;
-pcanvas.height=window.innerHeight;
-particles.length=0;
-for(let i=0;i<115;i++){
-particles.push({
-x:Math.random()*pcanvas.width,
-y:Math.random()*pcanvas.height,
-vx:(Math.random()-0.5)*16,
-vy:(Math.random()-0.5)*16,
-r:1+Math.random()*1.6,
-a:0.18+Math.random()*0.42
-});
-}
-}
-function stepparticles(){
-pctx.clearRect(0,0,pcanvas.width,pcanvas.height);
-for(let i=0;i<particles.length;i++){
-const p=particles[i];
-const dx=p.x-pointer.x;
-const dy=p.y-pointer.y;
-const d=Math.hypot(dx,dy);
-if(d>0&&d<130){
-const f=(130-d)/130;
-p.vx+=(dx/d)*f*1.4;
-p.vy+=(dy/d)*f*1.4;
-}
-p.vx*=0.97;
-p.vy*=0.97;
-p.x+=p.vx+0.08;
-p.y+=p.vy+0.04;
-if(p.x<0)p.x=pcanvas.width;
-if(p.x>pcanvas.width)p.x=0;
-if(p.y<0)p.y=pcanvas.height;
-if(p.y>pcanvas.height)p.y=0;
-pctx.fillStyle="rgba(56,189,248,"+p.a.toFixed(2)+")";
-pctx.fillRect(p.x,p.y,p.r,p.r);
-}
-requestAnimationFrame(stepparticles);
-}
 function triggerunveil(){
 unveilveil.classList.remove("active");
 void unveilveil.offsetWidth;
@@ -287,12 +243,12 @@ tctx.clearRect(0,0,w,h);
 if(!wavehistory.length||!wavehistory[0].length)return;
 const channels=wavehistory[0].length;
 const rowh=h/channels;
-const colors=["#ff5b37","#38bdf8","#34d399","#fbbf24","#e4f2ff"];
+const colors=["#c84423","#265c47","#2c4a6b","#b45309","#1b1916"];
 for(let c=0;c<channels;c++){
 const top=c*rowh;
 const base=top+rowh-8;
 const hi=top+10;
-tctx.fillStyle="#7ea8cc";
+tctx.fillStyle="#6d665c";
 tctx.font='700 10px "Cascadia Code",monospace';
 tctx.fillText(wavehistory[wavehistory.length-1][c].label,8,top+14);
 tctx.beginPath();
@@ -711,8 +667,6 @@ savecircuit();
 setstatus("Redid action.");
 }
 window.addEventListener("pointermove",(e)=>{
-pointer.x=e.clientX;
-pointer.y=e.clientY;
 const px=(e.clientX/window.innerWidth-0.5)*8;
 parallaxhero.style.transform="translate3d("+(-px).toFixed(1)+"px,0,0)";
 if(dragstate){
@@ -739,10 +693,7 @@ savecircuit();
 dragstate=null;
 }
 });
-window.addEventListener("resize",()=>{
-pcanvas.width=window.innerWidth;
-pcanvas.height=window.innerHeight;
-});
+initscrollreveal();
 compbtns.forEach((btn)=>{
 btn.addEventListener("click",()=>{
 const t=btn.dataset.type;
@@ -875,8 +826,6 @@ const idx=Number(e.key)-1;
 if(compbtns[idx])compbtns[idx].click();
 }
 });
-initparticles();
-stepparticles();
 initscrollreveal();
 if(!loadcircuitfromstorage()){
 loadpreset("sr");

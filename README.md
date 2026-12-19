@@ -1,4 +1,4 @@
-﻿# GATECRAFT (LITE) — Cyanotype Digital Logic Simulator
+﻿# GATECRAFT (LITE) — Digital Logic Simulator
 
 Pure Vanilla HTML5, CSS3, and ES6+ JavaScript interactive digital logic workbench built for **Script Wars (20 Dec 2026)** — **Task 05 (Difficult, 400 pts)**.
 
@@ -20,11 +20,10 @@ Pure Vanilla HTML5, CSS3, and ES6+ JavaScript interactive digital logic workbenc
   - **3 One-Click Presets:** `SR-Latch` (feedback), `Half Adder` (combinational), and `Oscillator` (clocked).
   - **JSON Export / Import & `localStorage` Auto-Save:** Full serialization and deserialization (`gatecraftcircuit`).
 - **Visual Design Patterns (100% Distinct from Previous Challenges):**
-  - **Prussian Cyanotype Blueprint:** Deep `#071829` blueprint grid with chalk-white schematic ink, signal coral (`#ff5b37`) for `HIGH (1)`, and cyan-ice (`#38bdf8`).
+  - **Warm Vellum & Copper Technical Notebook:** `#ece7da` / `#f7f4ec` drafting paper with deep graphite ink (`#1b1916`) and copper-vermilion (`#c84423`) for `HIGH (1)` — zero neon or dark AI glow.
   - **Real IEEE/ANSI SVG Logic Gate Symbols (`gatesymbolsvg`):** Crisp vector gate symbols (`AND`, `OR`, `NOT`, `XOR`, `NAND`, `NOR`, `CLOCK`, `INPUT`, `LED`) inside both palette buttons and placed nodes.
-  - **Interactive Dispersing Particle Field (`#particlecanvas`):** 115 blueprint particles that swirl and disperse away from the cursor.
-  - **Curtain Unveiling Wipe (`#unveilveil`):** Smooth horizontal cyanotype veil sweep across the board on preset load, import, or clear.
-  - **Parallax Blueprint Hero + Scroll Reveal (`IntersectionObserver`) + Ghost Drag Trail + Animated Signal-Flow Wires.**
+  - **Curtain Unveiling Wipe (`#unveilveil`):** Bold graphite-and-copper veil sweep across the board on preset load, import, or clear.
+  - **Parallax Hero + Scroll Reveal (`IntersectionObserver`) + Ghost Drag Trail + Animated Signal-Flow Wires.**
 
 ---
 
@@ -50,7 +49,7 @@ Pure Vanilla HTML5, CSS3, and ES6+ JavaScript interactive digital logic workbenc
 ### Question 01
 > *Open your `stepSimulation` function and walk me through two ticks of an SR-Latch using your actual variables. What would break in your code if you updated the wire values directly instead of using a second buffer?*
 
-In `stepsimulation()` (`script.js` lines 232–278):
+In `stepsimulation()` (`script.js` lines 188–234):
 
 - **Tick 1 (`SET=1, RESET=0`, initial `NOR1.inputs=[0,0]`, `NOR2.inputs=[0,0]`):**
   - **Phase 1 (Read current `g.inputs` into `nextoutputs`):** `NOR1` evaluates `[0, 0] -> 1`, `NOR2` evaluates `[0, 0] -> 1`, `SET` keeps `1`, `RESET` keeps `0`.
@@ -62,14 +61,14 @@ In `stepsimulation()` (`script.js` lines 232–278):
 ### Question 02
 > *When I delete a gate that has 3 wires attached, show me everything you clean up in your state and on the screen. Also, after I import a saved JSON file and place a new gate, how do you stop its ID from clashing with the imported ones?*
 
-1. **Deleting a Gate with 3 Attached Wires (`deletegate(gateid)`, `script.js` lines 541–556):**
+1. **Deleting a Gate with 3 Attached Wires (`deletegate(gateid)`, `script.js` lines 497–512):**
    - Removes the gate's DOM node from `#nodelayer` and deletes `gateid` from `dommap`.
    - Pushes a snapshot to `undostack`, filters `gateid` out of `gates`, and removes **every** attached wire via:
      ```js
      wires = wires.filter((w) => w.fromgate !== gateid && w.togate !== gateid);
      ```
    - Clears `wiringfrom` and `selectedgateid` if they referenced `gateid`, then calls `renderwires()`, `updatestates()`, and `savecircuit()` so zero dangling SVG paths or state references remain.
-2. **Preventing ID Clashes After JSON Import (`applycircuitdata(data)`, `script.js` lines 188–219):**
+2. **Preventing ID Clashes After JSON Import (`applycircuitdata(data)`, `script.js` lines 144–175):**
    - After loading `gates` and `wires` from JSON, `applycircuitdata` scans every imported gate ID (`maxg`) and wire ID (`maxw`) and sets:
      ```js
      nextgateid = Math.max(Number(data.nextgateid || 1), maxg + 1);
