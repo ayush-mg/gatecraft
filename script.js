@@ -37,6 +37,7 @@ const btnexport=document.getElementById("btnexport");
 const fileimport=document.getElementById("fileimport");
 const statusline=document.getElementById("statusline");
 const boardstage=document.getElementById("boardstage");
+const emptyboard=document.getElementById("emptyboard");
 const wiresvg=document.getElementById("wiresvg");
 const nodelayer=document.getElementById("nodelayer");
 const timingcanvas=document.getElementById("timingcanvas");
@@ -434,6 +435,7 @@ if(gates[i].output)h++;
 gatecount.textContent="GATES: "+gates.length;
 wirecount.textContent="WIRES: "+wires.length;
 highcount.textContent="HIGH: "+h;
+emptyboard.hidden=gates.length>0;
 }
 function creategateel(g){
 const el=document.createElement("div");
@@ -942,10 +944,10 @@ resizecanvas();
 runletterportal("GATECRAFT");
 initscrollreveal();
 if(!loadcircuitfromstorage()){
-loadpreset("sr");
-}else{
-triggerunveil();
+applycircuitdata({gates:[],wires:[],nextgateid:1,nextwireid:1});
+setstatus("Blank board ready. Place symbols or load a preset.");
 }
+triggerunveil();
 updatehistorybtns();
 startloop();
 });
