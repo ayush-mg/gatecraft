@@ -7,12 +7,33 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<canvas id="scattercanvas" aria-hidden="true"></canvas>
 <div class="traillayer" id="traillayer" aria-hidden="true"></div>
+<div class="pageroad" aria-hidden="true">
+<div class="roadfill" id="roadfill"></div>
+</div>
 <header class="parallaxhero" id="parallaxhero">
+<div class="tunnelrings" id="tunnelrings" aria-hidden="true">
+<span></span><span></span><span></span>
+</div>
 <div class="heroinner">
+<div class="herobrand">
+<div class="flavorspin" id="flavorspin" title="Preset Dial">
+<svg viewBox="0 0 100 100" aria-hidden="true">
+<defs>
+<path id="dialpath" d="M 50, 50 m -36, 0 a 36,36 0 1,1 72,0 a 36,36 0 1,1 -72,0"></path>
+</defs>
+<text font-size="8.2" letter-spacing="2.2">
+<textPath href="#dialpath">SR-LATCH · HALF ADDER · OSCILLATOR · LOGIC ·</textPath>
+</text>
+<circle cx="50" cy="50" r="14" fill="none" stroke="currentColor" stroke-width="1.4"></circle>
+<text x="50" y="54" text-anchor="middle" font-size="10" font-weight="700">05</text>
+</svg>
+</div>
 <div class="herotitle">
-<span class="kicker">BLUEPRINT NO. 05 // DOUBLE-BUFFERED TICK ENGINE</span>
-<h1>GATECRAFT <em>SIMULATOR</em></h1>
+<span class="kicker">NOTEBOOK NO. 05 // DOUBLE-BUFFERED TICK ENGINE</span>
+<h1 class="letterportal" id="letterportal">GATECRAFT</h1>
+</div>
 </div>
 <div class="simbar" role="toolbar" aria-label="Simulation Controls">
 <span class="tickdot" id="tickdot"></span>
@@ -25,6 +46,7 @@
 </label>
 <button type="button" class="bpbtn" id="btnundo" title="Undo (Ctrl+Z)">Undo</button>
 <button type="button" class="bpbtn" id="btnredo" title="Redo (Ctrl+Y)">Redo</button>
+<button type="button" class="bpbtn" id="btnexplode" aria-pressed="false" title="Toggle 3D Exploded Layer View (E)">Explode</button>
 </div>
 <div class="herostats">
 <span class="hchip" id="gatecount">GATES: 0</span>
@@ -33,12 +55,12 @@
 </div>
 </div>
 </header>
-<main class="workbench">
-<div class="layout">
+<main class="workbench" id="workbench">
+<div class="layout" id="jellytarget">
 <aside class="panel palettepanel reveal" aria-label="Components and Presets">
 <section class="subpanel">
 <h2>01 // LOGIC SYMBOLS</h2>
-<p class="hint">Select a symbol, click the blueprint grid to place, then wire output pin to input pin.</p>
+<p class="hint">Select a symbol, click the vellum grid to place, then wire output pin to input pin.</p>
 <div class="compgrid" id="compgrid">
 <button type="button" class="compbtn" data-type="INPUT"><span class="symmini" data-sym="INPUT"></span>INPUT (1)</button>
 <button type="button" class="compbtn" data-type="LED"><span class="symmini" data-sym="LED"></span>LED (2)</button>

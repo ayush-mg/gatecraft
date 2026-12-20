@@ -22,8 +22,11 @@ Pure Vanilla HTML5, CSS3, and ES6+ JavaScript interactive digital logic workbenc
 - **Visual Design Patterns (100% Distinct from Previous Challenges):**
   - **Warm Vellum & Copper Technical Notebook:** `#ece7da` / `#f7f4ec` drafting paper with deep graphite ink (`#1b1916`) and copper-vermilion (`#c84423`) for `HIGH (1)` — zero neon or dark AI glow.
   - **Real IEEE/ANSI SVG Logic Gate Symbols (`gatesymbolsvg`):** Crisp vector gate symbols (`AND`, `OR`, `NOT`, `XOR`, `NAND`, `NOR`, `CLOCK`, `INPUT`, `LED`) inside both palette buttons and placed nodes.
-  - **Curtain Unveiling Wipe (`#unveilveil`):** Bold graphite-and-copper veil sweep across the board on preset load, import, or clear.
-  - **Parallax Hero + Scroll Reveal (`IntersectionObserver`) + Ghost Drag Trail + Animated Signal-Flow Wires.**
+  - **Particle Scatter (`#scattercanvas`, `spawnscatter`):** Warm graphite/copper micro-particles burst outward on input toggles, gate placements, and deletions.
+  - **Blueprint Reveal (`#unveilveil`):** Bold ink-and-copper veil sweep across the board on load, preset switch, import, or clear.
+  - **Exploded View (`#btnexplode` / `E`):** Separates palette, board, SVG wires, gate nodes, and scope in 3D space.
+  - **Jelly Scroll (`#jellytarget`) & Page Road (`#roadfill`):** Scroll-velocity `skewY` spring distortion paired with a top progress rail.
+  - **Flavor Spin (`#flavorspin`), Photo Tunnel (`.tunnelrings`), & Letter Portal (`#letterportal`):** Rotating preset dial, concentric depth rings, and staggered 3D character portal transitions.
 
 ---
 
@@ -49,7 +52,7 @@ Pure Vanilla HTML5, CSS3, and ES6+ JavaScript interactive digital logic workbenc
 ### Question 01
 > *Open your `stepSimulation` function and walk me through two ticks of an SR-Latch using your actual variables. What would break in your code if you updated the wire values directly instead of using a second buffer?*
 
-In `stepsimulation()` (`script.js` lines 188–234):
+In `stepsimulation()` (`script.js` lines 259–305):
 
 - **Tick 1 (`SET=1, RESET=0`, initial `NOR1.inputs=[0,0]`, `NOR2.inputs=[0,0]`):**
   - **Phase 1 (Read current `g.inputs` into `nextoutputs`):** `NOR1` evaluates `[0, 0] -> 1`, `NOR2` evaluates `[0, 0] -> 1`, `SET` keeps `1`, `RESET` keeps `0`.
@@ -61,14 +64,14 @@ In `stepsimulation()` (`script.js` lines 188–234):
 ### Question 02
 > *When I delete a gate that has 3 wires attached, show me everything you clean up in your state and on the screen. Also, after I import a saved JSON file and place a new gate, how do you stop its ID from clashing with the imported ones?*
 
-1. **Deleting a Gate with 3 Attached Wires (`deletegate(gateid)`, `script.js` lines 497–512):**
+1. **Deleting a Gate with 3 Attached Wires (`deletegate(gateid)`, `script.js` lines 572–589):**
    - Removes the gate's DOM node from `#nodelayer` and deletes `gateid` from `dommap`.
    - Pushes a snapshot to `undostack`, filters `gateid` out of `gates`, and removes **every** attached wire via:
      ```js
      wires = wires.filter((w) => w.fromgate !== gateid && w.togate !== gateid);
      ```
    - Clears `wiringfrom` and `selectedgateid` if they referenced `gateid`, then calls `renderwires()`, `updatestates()`, and `savecircuit()` so zero dangling SVG paths or state references remain.
-2. **Preventing ID Clashes After JSON Import (`applycircuitdata(data)`, `script.js` lines 144–175):**
+2. **Preventing ID Clashes After JSON Import (`applycircuitdata(data)`, `script.js` lines 215–246):**
    - After loading `gates` and `wires` from JSON, `applycircuitdata` scans every imported gate ID (`maxg`) and wire ID (`maxw`) and sets:
      ```js
      nextgateid = Math.max(Number(data.nextgateid || 1), maxg + 1);

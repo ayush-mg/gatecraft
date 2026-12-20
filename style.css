@@ -27,8 +27,16 @@ background-image:linear-gradient(rgba(27,25,22,0.045) 1px,transparent 1px),linea
 background-size:48px 48px;
 color:var(--ink);
 min-height:100vh;
-padding-bottom:36px;
+padding-bottom:44px;
 overflow-x:hidden;
+}
+#scattercanvas{
+position:fixed;
+inset:0;
+width:100%;
+height:100%;
+pointer-events:none;
+z-index:1;
 }
 .traillayer{
 position:fixed;
@@ -57,15 +65,60 @@ opacity:0;
 transform:scale(0.94);
 }
 }
+.pageroad{
+position:fixed;
+top:0;
+left:0;
+right:0;
+height:4px;
+background:var(--line);
+z-index:60;
+}
+.roadfill{
+height:100%;
+width:0%;
+background:var(--high);
+transition:width 0.1s linear;
+}
 .parallaxhero{
 position:relative;
 z-index:10;
 background:var(--surf);
 border-bottom:1px solid var(--ink);
 padding:16px 24px;
+overflow:hidden;
 transition:transform 0.12s ease-out;
 }
+.tunnelrings{
+position:absolute;
+inset:0;
+pointer-events:none;
+display:flex;
+align-items:center;
+justify-content:center;
+z-index:0;
+}
+.tunnelrings span{
+position:absolute;
+border:1px solid rgba(27,25,22,0.08);
+border-radius:6px;
+transition:transform 0.18s ease-out;
+}
+.tunnelrings span:nth-child(1){
+width:92%;
+height:84%;
+}
+.tunnelrings span:nth-child(2){
+width:76%;
+height:64%;
+}
+.tunnelrings span:nth-child(3){
+width:58%;
+height:42%;
+}
 .heroinner{
+position:relative;
+z-index:2;
 max-width:1360px;
 margin:0 auto;
 display:flex;
@@ -73,6 +126,24 @@ flex-wrap:wrap;
 align-items:center;
 justify-content:space-between;
 gap:14px;
+}
+.herobrand{
+display:flex;
+align-items:center;
+gap:12px;
+}
+.flavorspin{
+width:56px;
+height:56px;
+flex-shrink:0;
+color:var(--ink);
+fill:var(--ink);
+font-family:var(--mono);
+transition:transform 0.7s cubic-bezier(0.22,1,0.36,1);
+}
+.flavorspin svg{
+width:100%;
+height:100%;
 }
 .kicker{
 display:block;
@@ -83,15 +154,28 @@ color:var(--high);
 font-weight:700;
 margin-bottom:3px;
 }
-h1{
+.letterportal{
 font-family:var(--serif);
 font-size:clamp(1.45rem,2.6vw,2rem);
 font-weight:400;
-letter-spacing:-0.01em;
+letter-spacing:0.04em;
+perspective:600px;
 }
-h1 em{
-font-style:italic;
+.portalchar{
+display:inline-block;
+animation:charportal 0.55s cubic-bezier(0.22,1,0.36,1) both;
+}
+@keyframes charportal{
+from{
+opacity:0;
+transform:scale(1.55) rotateX(75deg) translateY(-8px);
 color:var(--high);
+}
+to{
+opacity:1;
+transform:scale(1) rotateX(0deg) translateY(0);
+color:var(--ink);
+}
 }
 .simbar{
 display:flex;
@@ -159,6 +243,11 @@ background:var(--pine);
 border-color:var(--pine);
 color:#ffffff;
 }
+.bpbtn[aria-pressed="true"]:not(.primary){
+background:var(--high);
+border-color:var(--high);
+color:#ffffff;
+}
 .bpbtn.small{
 padding:6px 10px;
 font-size:0.7rem;
@@ -193,11 +282,36 @@ z-index:2;
 max-width:1360px;
 width:calc(100% - 28px);
 margin:18px auto 0;
+perspective:1400px;
 }
 .layout{
 display:grid;
 grid-template-columns:300px 1fr;
 gap:14px;
+transition:transform 0.18s ease-out;
+transform-style:preserve-3d;
+}
+.workbench.exploded .layout{
+transform:rotateX(14deg) rotateY(-8deg) scale(0.94);
+gap:28px;
+}
+.workbench.exploded .palettepanel{
+transform:translate3d(-14px,0,30px);
+box-shadow:14px 20px 36px rgba(27,25,22,0.16);
+}
+.workbench.exploded .boardpanel{
+transform:translate3d(10px,0,50px);
+box-shadow:18px 26px 46px rgba(27,25,22,0.2);
+}
+.workbench.exploded .wiresvg{
+transform:translate3d(0,-8px,36px);
+}
+.workbench.exploded .nodelayer{
+transform:translate3d(0,-16px,72px);
+}
+.workbench.exploded .scopepanel{
+transform:translate3d(0,18px,20px);
+box-shadow:12px 18px 34px rgba(27,25,22,0.15);
 }
 .panel{
 background:var(--surf);
@@ -205,6 +319,7 @@ border:1px solid var(--ink);
 border-radius:4px;
 padding:15px;
 box-shadow:0 8px 24px rgba(27,25,22,0.06);
+transition:transform 0.55s cubic-bezier(0.22,1,0.36,1),box-shadow 0.55s ease;
 }
 .reveal{
 opacity:0;
@@ -302,6 +417,7 @@ padding:0;
 position:relative;
 overflow:auto;
 background:var(--board);
+transform-style:preserve-3d;
 }
 .unveilveil{
 position:absolute;
@@ -332,6 +448,7 @@ background-image:radial-gradient(var(--line) 1.2px,transparent 0);
 background-size:24px 24px;
 user-select:none;
 -webkit-user-select:none;
+transform-style:preserve-3d;
 }
 .wiresvg{
 position:absolute;
@@ -340,6 +457,7 @@ width:100%;
 height:100%;
 z-index:2;
 pointer-events:visibleStroke;
+transition:transform 0.55s cubic-bezier(0.22,1,0.36,1);
 }
 .wirepath{
 fill:none;
@@ -367,6 +485,7 @@ position:absolute;
 inset:0;
 z-index:4;
 pointer-events:none;
+transition:transform 0.55s cubic-bezier(0.22,1,0.36,1);
 }
 .gate{
 position:absolute;
