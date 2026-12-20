@@ -9,7 +9,7 @@ Pure Vanilla HTML5, CSS3, and ES6+ JavaScript interactive digital logic workbenc
 
 ## Features & Architecture
 
-- **Fixed-Grid SVG + DOM Workbench:** Place, drag (24px grid snap), wire (`output pin -> input pin`), duplicate (`D`), and delete (`Del` / `Backspace`) `INPUT`, `LED`, `CLOCK`, `AND`, `OR`, `NOT`, `XOR`, `NAND`, and `NOR` components, cleanly removing all attached wires on gate deletion.
+- **Fixed-Grid SVG + DOM Workbench:** Place, drag (24px grid snap), drag-wire or click-wire (`output pin -> input pin` with live rubber-band preview), duplicate (`D`), and select+delete (`Del` / `Backspace`) `INPUT`, `LED`, `CLOCK`, `AND`, `OR`, `NOT`, `XOR`, `NAND`, and `NOR` components or individual wires, cleanly removing all attached wires on gate deletion.
 - **Double-Buffered Tick Engine:** Discrete tick loop (`1 Hz`–`20 Hz`) with `Play/Pause` (`Space`) and `Single-Step` (`S`), safely simulating stateful feedback loops (`SR-Latch`, `Oscillator`) without recursion.
 - **All 3 Optional Stories Implemented:**
   - **Clock Pulse Component (`CLOCK`):** Automatically oscillates `0 <-> 1` every 4 ticks.
@@ -24,7 +24,7 @@ Pure Vanilla HTML5, CSS3, and ES6+ JavaScript interactive digital logic workbenc
   - **Real IEEE/ANSI SVG Logic Gate Symbols (`gatesymbolsvg`):** Crisp vector gate symbols (`AND`, `OR`, `NOT`, `XOR`, `NAND`, `NOR`, `CLOCK`, `INPUT`, `LED`) inside both palette buttons and placed nodes.
   - **Particle Scatter (`#scattercanvas`, `spawnscatter`):** Warm graphite/copper micro-particles burst outward on input toggles, gate placements, and deletions.
   - **Blueprint Reveal (`#unveilveil`):** Bold ink-and-copper veil sweep across the board on load, preset switch, import, or clear.
-  - **Exploded View (`#btnexplode` / `E`):** Separates palette, board, SVG wires, gate nodes, and scope in 3D space.
+  - **Zoomed Intro (`#zoomintro` / `#zoomframe`):** Bold `GATECRAFT` intro frame that zooms into the circuit workbench as you scroll.
   - **Jelly Scroll (`#jellytarget`) & Page Road (`#roadfill`):** Scroll-velocity `skewY` spring distortion paired with a top progress rail.
   - **Flavor Spin (`#flavorspin`), Photo Tunnel (`.tunnelrings`), & Letter Portal (`#letterportal`):** Rotating preset dial, concentric depth rings, and staggered 3D character portal transitions.
 

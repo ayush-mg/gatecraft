@@ -10,6 +10,7 @@ const parallaxhero=document.getElementById("parallaxhero");
 const tunnelrings=document.getElementById("tunnelrings").querySelectorAll("span");
 const flavorspin=document.getElementById("flavorspin");
 const letterportal=document.getElementById("letterportal");
+const zoomframe=document.getElementById("zoomframe");
 const workbench=document.getElementById("workbench");
 const jellytarget=document.getElementById("jellytarget");
 const unveilveil=document.getElementById("unveilveil");
@@ -21,7 +22,6 @@ const speedslider=document.getElementById("speedslider");
 const speedval=document.getElementById("speedval");
 const btnundo=document.getElementById("btnundo");
 const btnredo=document.getElementById("btnredo");
-const btnexplode=document.getElementById("btnexplode");
 const gatecount=document.getElementById("gatecount");
 const wirecount=document.getElementById("wirecount");
 const highcount=document.getElementById("highcount");
@@ -50,6 +50,7 @@ let wires=[];
 let nextgateid=1;
 let nextwireid=1;
 let selectedgateid=null;
+let selectedwireid=null;
 let placertype=null;
 let wiringfrom=null;
 let dragstate=null;
@@ -241,6 +242,7 @@ if(wires[i].id>maxw)maxw=wires[i].id;
 nextgateid=Math.max(Number(data.nextgateid||1),maxg+1);
 nextwireid=Math.max(Number(data.nextwireid||1),maxw+1);
 selectedgateid=null;
+selectedwireid=null;
 wiringfrom=null;
 wavehistory=[];
 renderall();
@@ -360,6 +362,33 @@ function wirecurve(p1,p2){
 const dx=Math.max(40,Math.abs(p2.x-p1.x)*0.5);
 return "M "+p1.x+" "+p1.y+" C "+(p1.x+dx)+" "+p1.y+", "+(p2.x-dx)+" "+p2.y+", "+p2.x+" "+p2.y;
 }
+function updatepreviewwire(clientx,clienty){
+let prev=wiresvg.querySelector(".wirepreview");
+if(!wiringfrom){
+if(prev)prev.remove();
+return;
+}
+if(!prev){
+prev=document.createElementNS("http://www.w3.org/2000/svg","path");
+prev.setAttribute("class","wirepreview");
+wiresvg.appendChild(prev);
+}
+const p1=getpinpos(wiringfrom.gateid,"out",0);
+const r=boardstage.getBoundingClientRect();
+const p2={x:clientx-r.left,y:clienty-r.top};
+prev.setAttribute("d",wirecurve(p1,p2));
+}
+function connectwire(fromid,toid,toport){
+if(fromid===toid)return;
+pushhistory();
+wires=wires.filter((w)=>!(w.togate===toid&&w.toport===toport));
+wires.push({id:nextwireid++,fromgate:fromid,togate:toid,toport,value:0});
+renderwires();
+updatestates();
+savecircuit();
+const dst=gates.find((x)=>x.id===toid);
+setstatus("Connected wire"+(dst?" to "+dst.label:"")+".");
+}
 function renderwires(){
 while(wiresvg.firstChild){
 wiresvg.removeChild(wiresvg.firstChild);
@@ -370,16 +399,16 @@ const p1=getpinpos(w.fromgate,"out",0);
 const p2=getpinpos(w.togate,"in",w.toport);
 const path=document.createElementNS("http://www.w3.org/2000/svg","path");
 path.setAttribute("d",wirecurve(p1,p2));
-path.setAttribute("class","wirepath"+(w.value?" high":""));
+path.setAttribute("class","wirepath"+(w.value?" high":"")+(w.id===selectedwireid?" selected":""));
 path.dataset.wireid=String(w.id);
 path.addEventListener("click",(e)=>{
 e.stopPropagation();
-pushhistory();
-wires=wires.filter((x)=>x.id!==w.id);
+selectedwireid=w.id;
+selectedgateid=null;
+wiringfrom=null;
 renderwires();
-updatestats();
-savecircuit();
-setstatus("Wire removed.");
+updatestates();
+setstatus("Wire #"+w.id+" selected. Press Delete to remove.");
 });
 wiresvg.appendChild(path);
 }
@@ -487,40 +516,46 @@ const pin=document.createElement("span");
 pin.className="pin inpin";
 pin.style.top=(inc===1?"50%":(p===0?"30%":"70%"));
 pin.style.marginTop="-7px";
+pin.dataset.gateid=String(g.id);
 pin.dataset.port=String(p);
 pin.addEventListener("pointerdown",(e)=>e.stopPropagation());
+pin.addEventListener("pointerup",(e)=>{
+e.stopPropagation();
+if(wiringfrom&&wiringfrom.dragging){
+const fromid=wiringfrom.gateid;
+wiringfrom=null;
+updatepreviewwire(0,0);
+connectwire(fromid,g.id,p);
+}
+});
 pin.addEventListener("click",(e)=>{
 e.stopPropagation();
 if(!wiringfrom)return;
-if(wiringfrom.gateid===g.id){
+const fromid=wiringfrom.gateid;
 wiringfrom=null;
+updatepreviewwire(0,0);
+if(fromid===g.id){
 updatestates();
 return;
 }
-pushhistory();
-wires=wires.filter((w)=>!(w.togate===g.id&&w.toport===p));
-wires.push({id:nextwireid++,fromgate:wiringfrom.gateid,togate:g.id,toport:p,value:0});
-wiringfrom=null;
-renderwires();
-updatestates();
-savecircuit();
-setstatus("Connected wire to "+g.label+".");
+connectwire(fromid,g.id,p);
 });
 el.appendChild(pin);
 }
 if(hasoutput(g.type)){
 const outpin=document.createElement("span");
 outpin.className="pin outpin";
-outpin.addEventListener("pointerdown",(e)=>e.stopPropagation());
+outpin.addEventListener("pointerdown",(e)=>{
+e.stopPropagation();
+wiringfrom={gateid:g.id,dragging:true,sx:e.clientX,sy:e.clientY};
+selectedgateid=null;
+selectedwireid=null;
+updatestates();
+updatepreviewwire(e.clientX,e.clientY);
+setstatus("Drag to an input pin to wire from "+g.label+".");
+});
 outpin.addEventListener("click",(e)=>{
 e.stopPropagation();
-if(wiringfrom&&wiringfrom.gateid===g.id){
-wiringfrom=null;
-}else{
-wiringfrom={gateid:g.id};
-setstatus("Wiring from "+g.label+". Click an input pin.");
-}
-updatestates();
 });
 el.appendChild(outpin);
 }
@@ -528,7 +563,9 @@ el.addEventListener("pointerdown",(e)=>{
 if(e.button!==0)return;
 e.stopPropagation();
 selectedgateid=g.id;
+selectedwireid=null;
 dragstate={gate:g,sx:e.clientX,sy:e.clientY,gx:g.x,gy:g.y,moved:false};
+renderwires();
 updatestates();
 });
 el.addEventListener("click",(e)=>e.stopPropagation());
@@ -570,6 +607,16 @@ spawnscatter(r.left+r.width*0.5,r.top+r.height*0.5,20);
 updatestates();
 savecircuit();
 return g;
+}
+function deletewire(wireid){
+if(wireid===null||wireid===undefined)return;
+pushhistory();
+wires=wires.filter((w)=>w.id!==wireid);
+if(selectedwireid===wireid)selectedwireid=null;
+renderwires();
+updatestates();
+savecircuit();
+setstatus("Deleted selected wire.");
 }
 function deletegate(gateid){
 if(gateid===null||gateid===undefined)return;
@@ -758,6 +805,9 @@ tunnelrings.forEach((ring,idx)=>{
 const depth=(idx+1)*0.5;
 ring.style.transform="translate3d("+(px*depth).toFixed(1)+"px,"+(py*depth).toFixed(1)+"px,0) scale("+(1+idx*0.015)+")";
 });
+if(wiringfrom){
+updatepreviewwire(e.clientX,e.clientY);
+}
 if(dragstate){
 dragstate.moved=true;
 const dx=e.clientX-dragstate.sx;
@@ -774,7 +824,25 @@ renderwires();
 updatestates();
 }
 });
-window.addEventListener("pointerup",()=>{
+window.addEventListener("pointerup",(e)=>{
+if(wiringfrom&&wiringfrom.dragging){
+const el=document.elementFromPoint(e.clientX,e.clientY);
+const inpin=el&&el.closest(".pin.inpin");
+if(inpin){
+const fromid=wiringfrom.gateid;
+const toid=Number(inpin.dataset.gateid);
+const toport=Number(inpin.dataset.port);
+wiringfrom=null;
+updatepreviewwire(0,0);
+connectwire(fromid,toid,toport);
+}else if(Math.hypot(e.clientX-wiringfrom.sx,e.clientY-wiringfrom.sy)>10){
+wiringfrom=null;
+updatepreviewwire(0,0);
+updatestates();
+}else{
+wiringfrom.dragging=false;
+}
+}
 if(dragstate){
 if(dragstate.moved){
 savecircuit();
@@ -789,7 +857,9 @@ window.addEventListener("scroll",()=>{
 const maxscroll=Math.max(1,document.documentElement.scrollHeight-window.innerHeight);
 const pct=Math.min(100,Math.max(0,Math.round((window.scrollY/maxscroll)*100)));
 roadfill.style.width=pct+"%";
-if(!workbench.classList.contains("exploded")){
+const z=Math.min(1,Math.max(0,window.scrollY/260));
+zoomframe.style.transform="scale("+(1+z*1.75).toFixed(3)+")";
+zoomframe.style.opacity=String((1-z*0.9).toFixed(2));
 const dy=window.scrollY-lastscrolly;
 lastscrolly=window.scrollY;
 const skew=Math.max(-3.2,Math.min(3.2,dy*0.18));
@@ -798,14 +868,8 @@ clearTimeout(jellytimer);
 jellytimer=setTimeout(()=>{
 jellytarget.style.transform="skewY(0deg)";
 },120);
-}
 });
 window.addEventListener("resize",resizecanvas);
-btnexplode.addEventListener("click",()=>{
-const on=workbench.classList.toggle("exploded");
-btnexplode.setAttribute("aria-pressed",String(on));
-if(on)jellytarget.style.transform="";
-});
 compbtns.forEach((btn)=>{
 btn.addEventListener("click",()=>{
 const t=btn.dataset.type;
@@ -824,7 +888,10 @@ setstatus("Placed "+g.type+" #"+g.id+".");
 return;
 }
 selectedgateid=null;
+selectedwireid=null;
 wiringfrom=null;
+updatepreviewwire(0,0);
+renderwires();
 updatestates();
 });
 btnplay.addEventListener("click",()=>{
@@ -863,7 +930,10 @@ if(!src)return;
 addgate(src.type,src.x+24,src.y+24,src.label);
 setstatus("Duplicated "+src.label+".");
 });
-btndelete.addEventListener("click",()=>deletegate(selectedgateid));
+btndelete.addEventListener("click",()=>{
+if(selectedgateid!==null)deletegate(selectedgateid);
+else if(selectedwireid!==null)deletewire(selectedwireid);
+});
 btnclear.addEventListener("click",()=>{
 pushhistory();
 triggerunveil();
@@ -926,6 +996,9 @@ btnplay.click();
 if(selectedgateid!==null){
 e.preventDefault();
 deletegate(selectedgateid);
+}else if(selectedwireid!==null){
+e.preventDefault();
+deletewire(selectedwireid);
 }
 }else if(e.key.toLowerCase()==="s"){
 btnstep.click();
@@ -933,8 +1006,6 @@ btnstep.click();
 buildtruthtable();
 }else if(e.key.toLowerCase()==="d"){
 btndup.click();
-}else if(e.key.toLowerCase()==="e"){
-btnexplode.click();
 }else if(e.key>="1"&&e.key<="9"){
 const idx=Number(e.key)-1;
 if(compbtns[idx])compbtns[idx].click();
