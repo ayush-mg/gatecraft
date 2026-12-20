@@ -5,7 +5,21 @@ Pure Vanilla HTML5, CSS3, and ES6+ JavaScript interactive digital logic workbenc
 ## Live Demo & Repository
 
 - **Repository:** https://github.com/ayush-mg/gatecraft
-- **Live Demo (Vercel):** _TBD after Vercel deployment_
+- **Live Demo (Vercel):** https://gatecraft-seven.vercel.app/
+
+## Screenshots
+
+### 1. Zoomed Intro, IEEE Logic Symbols & Blank Canvas
+
+![GateCraft Zoomed Intro](screenshot-intro.png)
+
+### 2. SR-Latch Feedback Loop & Live Square-Wave Timing Diagram
+
+![GateCraft SR-Latch and Timing Diagram](screenshot-srlatch.png)
+
+### 3. Half Adder & Live Truth Table Generator
+
+![GateCraft Half Adder and Truth Table](screenshot-truthtable.png)
 
 ## Features & Architecture
 
